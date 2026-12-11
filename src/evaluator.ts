@@ -8,6 +8,13 @@ import type {
   LiteralExpression,
 } from "./parser";
 
+/**
+ * Own properties only: a path never reaches inherited members such as
+ * `constructor` or `__proto__`.
+ */
+const hasOwn = (obj: object, key: string): boolean =>
+  Object.prototype.hasOwnProperty.call(obj, key);
+
 /** A single match result containing the resolved value and its normalized JSONPath. */
 export interface JSONPathMatch {
   /** The matched value from the JSON document. */
@@ -105,7 +112,7 @@ function* applyNode(node: PathNode, current: any, path: string, root: any): Iter
       break;
 
     case "property":
-      if (typeof current === "object" && node.name in current) {
+      if (typeof current === "object" && hasOwn(current, node.name)) {
         yield { value: current[node.name], path: `${path}['${node.name}']` };
       }
       break;
@@ -166,7 +173,7 @@ function* applyNode(node: PathNode, current: any, path: string, root: any): Iter
             yield { value: current[idx], path: `${path}[${idx}]` };
           }
         } else if (typeof item === "string" && typeof current === "object" && current !== null) {
-          if (item in current) {
+          if (hasOwn(current, item)) {
             yield { value: current[item], path: `${path}['${item}']` };
           }
         }
