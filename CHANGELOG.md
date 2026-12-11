@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- **JSONPath**: a path reads only the document's own properties. `$.constructor`, `$.__proto__`, `$.o.toString` and the same names in unions and filters now find nothing; before, they returned inherited members (read only, no call was possible). Hardening prompted by jsonpath-plus CVE-2026-135499, which this library is not affected by: its filters are parsed, not run as JavaScript, and have no call syntax.
+- **JSONQuery**: pipe and aggregation names resolve to registered entries only (`toString`, `valueOf`, `constructor` no longer hit `Object.prototype`), and `__proto__`, `constructor` and `prototype` cannot be registered.
+
 ## 0.1.0 (2026-04-22)
 
 ### Features

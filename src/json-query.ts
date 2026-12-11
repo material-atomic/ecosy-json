@@ -1,6 +1,16 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { JSONPath } from "./json-path";
 
+/** Own keys only: a pipe or aggregation name never resolves to an inherited member. */
+const hasOwn = (obj: object, key: string): boolean =>
+  Object.prototype.hasOwnProperty.call(obj, key);
+
+function assertSafeName(name: string) {
+  if (name === "__proto__" || name === "constructor" || name === "prototype") {
+    throw new Error(`[JSONQuery] '${name}' cannot be registered`);
+  }
+}
+
 /**
  * Built-in pipe transforms that can be applied to query results via the `|` operator.
  *
@@ -148,6 +158,7 @@ export class JSONQuery extends JSONPath {
    * ```
    */
   static registerPipe(name: string, fn: (val: any, ...args: any[]) => any) {
+    assertSafeName(name);
     PIPES[name] = fn;
   }
 
@@ -167,6 +178,7 @@ export class JSONQuery extends JSONPath {
    * ```
    */
   static registerAggregation(name: string, fn: (arr: any[]) => any) {
+    assertSafeName(name);
     AGGREGATIONS[name] = fn;
   }
 
@@ -257,7 +269,7 @@ export class JSONQuery extends JSONPath {
       const innerExpr = funcMatch[2];
       const innerValue = this.evaluate(data, innerExpr);
 
-      if (AGGREGATIONS[funcName]) {
+      if (hasOwn(AGGREGATIONS, funcName)) {
         // Normalize to array (JSONPath may return a single value)
         const arrValue = Array.isArray(innerValue) ? innerValue : (innerValue != null ? [innerValue] : []);
         return AGGREGATIONS[funcName](arrValue);
@@ -307,7 +319,7 @@ export class JSONQuery extends JSONPath {
       ? this.smartSplit(rawArgsStr, ",").map(s => this.resolveSegment({}, s))
       : [];
 
-    const pipeFunc = PIPES[pipeName];
+    const pipeFunc = hasOwn(PIPES, pipeName) ? PIPES[pipeName] : undefined;
     if (!pipeFunc) {
       console.warn(`[JSONQuery] Warning: Pipe '${pipeName}' is not registered.`);
       return value;
